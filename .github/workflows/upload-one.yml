@@ -2,6 +2,19 @@ name: Upload one public short
 
 on:
   workflow_dispatch:
+    inputs:
+      video_url:
+        description: "HTTPS mp4 on a Samanish7 GitHub release"
+        required: true
+        type: string
+      title:
+        description: "Public title"
+        required: true
+        type: string
+      description:
+        description: "Public description with sources"
+        required: true
+        type: string
 
 jobs:
   upload:
@@ -31,20 +44,23 @@ jobs:
           } > .env
 
       - name: Download and upload publicly
+        env:
+          VIDEO_URL: ${{ inputs.video_url }}
+          TITLE: ${{ inputs.title }}
+          DESCRIPTION: ${{ inputs.description }}
         run: |
-          curl -fsSL -o short.mp4 "https://github.com/Samanish7/youtube-instagram-automation/releases/download/pencil-explainer/pencil-2min.mp4"
           python - << 'PY'
+          import os, urllib.request
+          url = os.environ["VIDEO_URL"]
+          if not url.startswith("https://github.com/Samanish7/") or not url.split("?")[0].endswith(".mp4"):
+              raise SystemExit("Refusing a URL outside this account's releases")
+          urllib.request.urlretrieve(url, "short.mp4")
           from uploaders.youtube_uploader import upload_short
           from uploaders.instagram_uploader import upload_reel
-          title = "Why a pencil looks bent"
-          description = (
-              "A pencil in water looks bent because light changes direction at the surface. "
-              "The pencil itself stays straight.\n\n"
-              "Sources:\n"
-              "https://en.wikipedia.org/wiki/Refraction\n"
-              "https://www.britannica.com/science/refraction\n\n"
-              "#BeyondOrdinary #science #explained"
-          )
+          title = os.environ["TITLE"].strip()
+          description = os.environ["DESCRIPTION"].strip()
+          if not title or not description.startswith("http") and "https://" not in description:
+              raise SystemExit("Title and a source link are required")
           yt = upload_short("short.mp4", title, description, privacy="public")
           print("YOUTUBE", yt)
           if not yt:
