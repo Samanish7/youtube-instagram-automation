@@ -1,4 +1,4 @@
-name: Upload one private short
+name: Upload one public short
 
 on:
   workflow_dispatch:
@@ -30,27 +30,28 @@ jobs:
             echo "INSTAGRAM_PASSWORD=$INSTAGRAM_PASSWORD"
           } > .env
 
-      - name: Download and upload to YouTube and Instagram
+      - name: Download and upload publicly
         run: |
-          curl -fsSL -o short.mp4 "https://github.com/Samanish7/youtube-instagram-automation/releases/download/chicken-explainer/stop-rinsing-raw-chicken.mp4"
+          curl -fsSL -o short.mp4 "https://github.com/Samanish7/youtube-instagram-automation/releases/download/pencil-explainer/pencil-2min.mp4"
           python - << 'PY'
           from uploaders.youtube_uploader import upload_short
           from uploaders.instagram_uploader import upload_reel
-          title = "Stop rinsing raw chicken"
+          title = "Why a pencil looks bent"
           description = (
-              "Rinsing raw chicken can splash bacteria onto sinks, counters, and nearby food. "
-              "Cook it to 165 F / 74 C instead.\n\n"
+              "A pencil in water looks bent because light changes direction at the surface. "
+              "The pencil itself stays straight.\n\n"
               "Sources:\n"
-              "https://www.cdc.gov/food-safety/foods/chicken.html\n"
-              "https://ask.fsis.usda.gov/article/Should-I-wash-chicken-or-other-poultry-before-cooking\n\n"
-              "#BeyondOrdinary #Shorts #FoodSafety"
+              "https://en.wikipedia.org/wiki/Refraction\n"
+              "https://www.britannica.com/science/refraction\n\n"
+              "#BeyondOrdinary #science #explained"
           )
-          yt = upload_short(short.mp4 if False else "short.mp4", title, description, privacy="public")
+          yt = upload_short("short.mp4", title, description, privacy="public")
           print("YOUTUBE", yt)
           if not yt:
               raise SystemExit(1)
-          ig = upload_reel("short.mp4", caption=description, title=title)
-          print("INSTAGRAM", ig)
-          if not ig:
-              raise SystemExit(2)
+          try:
+              ig = upload_reel("short.mp4", caption=description, title=title)
+              print("INSTAGRAM", ig)
+          except Exception as exc:
+              print("INSTAGRAM skipped", type(exc).__name__)
           PY

@@ -68,11 +68,12 @@ def upload_short(video_path: str, title: str, description: str = "", tags: list 
             "title": full_title[:100],
             "description": full_desc,
             "tags": tags,
-            "categoryId": "22"
+            "categoryId": "27"
         },
         "status": {
             "privacyStatus": privacy if privacy in ("public", "private", "unlisted") else "public",
-            "selfDeclaredMadeForKids": False
+            "selfDeclaredMadeForKids": False,
+            "containsSyntheticMedia": True
         }
     }
 
