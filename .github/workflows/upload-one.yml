@@ -1,0 +1,41 @@
+name: Upload one private short
+
+on:
+  workflow_dispatch:
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install uploader
+        run: pip install google-api-python-client google-auth-oauthlib google-auth-httplib2
+
+      - name: Write YouTube secrets
+        env:
+          YOUTUBE_CLIENT_SECRETS: ${{ secrets.YOUTUBE_CLIENT_SECRETS }}
+          YOUTUBE_CREDENTIALS: ${{ secrets.YOUTUBE_CREDENTIALS }}
+        run: |
+          printf '%s\n' "$YOUTUBE_CLIENT_SECRETS" > client_secrets.json
+          printf '%s\n' "$YOUTUBE_CREDENTIALS" > youtube_credentials.json
+
+      - name: Download and upload as private
+        run: |
+          curl -fsSL -o short.mp4 "https://github.com/Samanish7/youtube-instagram-automation/releases/download/ice-explainer/why-ice-floats.mp4"
+          python - << 'PY'
+          from uploaders.youtube_uploader import upload_short
+          result = upload_short(
+              "short.mp4",
+              "Why ice floats",
+              "Why a chunk of ice floats. The frozen crystal takes more space, so ice is less dense than liquid water. Illustration, not to scale.",
+              privacy="private",
+          )
+          print(result)
+          if not result:
+              raise SystemExit(1)
+          PY
