@@ -14,7 +14,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install uploader
-        run: pip install google-api-python-client google-auth-oauthlib google-auth-httplib2
+        run: pip install google-api-python-client google-auth-oauthlib google-auth-httplib2 python-dotenv
 
       - name: Write YouTube secrets
         env:
