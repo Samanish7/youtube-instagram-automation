@@ -21,7 +21,11 @@ except ImportError:
     GOOGLE_AVAILABLE = False
     print("[youtube] google-api libraries not installed yet")
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+SCOPES = [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.readonly",
+    "https://www.googleapis.com/auth/yt-analytics.readonly",
+]
 
 
 def get_authenticated_service():
