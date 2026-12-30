@@ -14,28 +14,43 @@ jobs:
           python-version: "3.11"
 
       - name: Install uploader
-        run: pip install google-api-python-client google-auth-oauthlib google-auth-httplib2 python-dotenv
+        run: pip install google-api-python-client google-auth-oauthlib google-auth-httplib2 python-dotenv instagrapi
 
-      - name: Write YouTube secrets
+      - name: Write secrets
         env:
           YOUTUBE_CLIENT_SECRETS: ${{ secrets.YOUTUBE_CLIENT_SECRETS }}
           YOUTUBE_CREDENTIALS: ${{ secrets.YOUTUBE_CREDENTIALS }}
+          INSTAGRAM_USERNAME: ${{ secrets.INSTAGRAM_USERNAME }}
+          INSTAGRAM_PASSWORD: ${{ secrets.INSTAGRAM_PASSWORD }}
         run: |
           printf '%s\n' "$YOUTUBE_CLIENT_SECRETS" > client_secrets.json
           printf '%s\n' "$YOUTUBE_CREDENTIALS" > youtube_credentials.json
+          {
+            echo "INSTAGRAM_USERNAME=$INSTAGRAM_USERNAME"
+            echo "INSTAGRAM_PASSWORD=$INSTAGRAM_PASSWORD"
+          } > .env
 
-      - name: Download and upload as private
+      - name: Download and upload to YouTube and Instagram
         run: |
-          curl -fsSL -o short.mp4 "https://github.com/Samanish7/youtube-instagram-automation/releases/download/ice-explainer/why-ice-floats.mp4"
+          curl -fsSL -o short.mp4 "https://github.com/Samanish7/youtube-instagram-automation/releases/download/chicken-explainer/stop-rinsing-raw-chicken.mp4"
           python - << 'PY'
           from uploaders.youtube_uploader import upload_short
-          result = upload_short(
-              "short.mp4",
-              "Why ice floats",
-              "Why a chunk of ice floats. The frozen crystal takes more space, so ice is less dense than liquid water. Illustration, not to scale.",
-              privacy="private",
+          from uploaders.instagram_uploader import upload_reel
+          title = "Stop rinsing raw chicken"
+          description = (
+              "Rinsing raw chicken can splash bacteria onto sinks, counters, and nearby food. "
+              "Cook it to 165 F / 74 C instead.\n\n"
+              "Sources:\n"
+              "https://www.cdc.gov/food-safety/foods/chicken.html\n"
+              "https://ask.fsis.usda.gov/article/Should-I-wash-chicken-or-other-poultry-before-cooking\n\n"
+              "#BeyondOrdinary #Shorts #FoodSafety"
           )
-          print(result)
-          if not result:
+          yt = upload_short(short.mp4 if False else "short.mp4", title, description, privacy="public")
+          print("YOUTUBE", yt)
+          if not yt:
               raise SystemExit(1)
+          ig = upload_reel("short.mp4", caption=description, title=title)
+          print("INSTAGRAM", ig)
+          if not ig:
+              raise SystemExit(2)
           PY
