@@ -1,0 +1,79 @@
+name: Channel dashboard
+
+on:
+  workflow_dispatch:
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install google-api-python-client google-auth-oauthlib google-auth-httplib2
+      - name: Read public video stats
+        env:
+          YOUTUBE_CREDENTIALS: ${{ secrets.YOUTUBE_CREDENTIALS }}
+        run: |
+          printf '%s\n' "$YOUTUBE_CREDENTIALS" > youtube_credentials.json
+          python - << 'PY'
+          import json
+          from google.oauth2.credentials import Credentials
+          from googleapiclient.discovery import build
+          from googleapiclient.errors import HttpError
+          creds = Credentials.from_authorized_user_file("youtube_credentials.json")
+          yt = build("youtube", "v3", credentials=creds)
+          channel = "UCKi5uW7VT_tKsC5tjUcYqVQ"
+          ids = []
+          token = None
+          while True:
+              resp = yt.playlistItems().list(part="contentDetails", playlistId="UU" + channel[2:], maxResults=50, pageToken=token).execute()
+              ids.extend(item["contentDetails"]["videoId"] for item in resp.get("items", []))
+              token = resp.get("nextPageToken")
+              if not token or len(ids) >= 50:
+                  break
+          videos = []
+          for i in range(0, len(ids), 50):
+              chunk = ",".join(ids[i:i+50])
+              got = yt.videos().list(part="snippet,statistics,contentDetails", id=chunk).execute()
+              videos.extend(got.get("items", []))
+          rows = []
+          for video in videos:
+              stats = video.get("statistics", {})
+              snip = video.get("snippet", {})
+              rows.append({
+                  "id": video["id"],
+                  "title": snip.get("title"),
+                  "published": snip.get("publishedAt"),
+                  "views": int(stats.get("viewCount", 0)),
+                  "likes": int(stats.get("likeCount", 0)),
+                  "comments": int(stats.get("commentCount", 0)),
+                  "seconds": video.get("contentDetails", {}).get("duration"),
+              })
+          rows.sort(key=lambda row: row["views"], reverse=True)
+          print("VIDEOS", len(rows))
+          for row in rows:
+              print(f"{row['views']:7} views  {row['likes']:4} likes  {row['comments']:3} comments  {row['seconds']:>8}  {row['id']}  {row['title']}")
+          comments = []
+          for row in rows[:8]:
+              if row["comments"] <= 0:
+                  continue
+              try:
+                  thread = yt.commentThreads().list(part="snippet", videoId=row["id"], maxResults=3, order="relevance", textFormat="plainText").execute()
+              except HttpError as exc:
+                  print("COMMENTS", row["id"], exc.status_code)
+                  continue
+              for item in thread.get("items", []):
+                  top = item["snippet"]["topLevelComment"]["snippet"]
+                  comments.append({"video": row["id"], "author": top.get("authorDisplayName"), "text": top.get("textDisplay", "")[:240], "likes": top.get("likeCount", 0)})
+          print("COMMENT_SAMPLE")
+          print(json.dumps(comments, ensure_ascii=False))
+          try:
+              ya = build("youtubeAnalytics", "v2", credentials=creds)
+              report = ya.reports().query(ids="channel==" + channel, startDate="2026-12-01", endDate="2026-12-30", metrics="views,averageViewDuration,averageViewPercentage", dimensions="video", sort="-views", maxResults=15).execute()
+              print("WATCH")
+              print(json.dumps(report.get("rows", [])))
+          except HttpError as exc:
+              print("WATCH_UNAVAILABLE", exc.status_code, exc.reason)
+          PY
