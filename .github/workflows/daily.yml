@@ -54,9 +54,9 @@ jobs:
             echo "$YOUTUBE_CREDENTIALS" > youtube_credentials.json
           fi
 
-      - name: Run automation pipeline (generate mode)
+      - name: Generate and upload as private
         run: |
-          python main.py --mode generate --count 5 --generate-only
+          python main.py --mode generate --count 5 --private-review
 
       - name: Upload generated videos as artifacts
         uses: actions/upload-artifact@v4
